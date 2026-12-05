@@ -1,0 +1,23 @@
+{
+  "name": "patch-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Patch Check turns a short mobile UI bug recording into a repeatable real-browser regression check.",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "record-demo": "node dist/scripts/recordDemo.js",
+    "verify": "node dist/scripts/verifyAll.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "playwright": "^1.51.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.10",
+    "typescript": "^5.8.2"
+  }
+}

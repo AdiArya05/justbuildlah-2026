@@ -1,0 +1,20 @@
+# Dependencies and build outputs
+node_modules/
+dist/
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+service-account*.json
+credentials*.json
+
+# Test and tool artifacts
+playwright-report/
+test-results/
+tmp/
+*.log
+.DS_Store
