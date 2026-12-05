@@ -23,6 +23,7 @@
     linkMissing: document.getElementById("link-missing"),
     caseHeading: document.getElementById("case-heading"),
     caseProvenance: document.getElementById("case-provenance"),
+    exampleResult: document.getElementById("example-result"),
     viewportChip: document.getElementById("viewport-chip"),
     demoImage: document.getElementById("demo-image-preview"),
     demoVideo: document.getElementById("demo-video-preview"),
@@ -93,17 +94,17 @@
     if (!caseDef) return;
     if (caseDef.id === "excalidraw_10863") {
       populateSelect(els.fTargetControl, [
-        { value: "toolbar_hints", label: "toolbar_hints (Toolbar hints)" },
-        { value: "unknown", label: "unknown" },
+        { value: "toolbar_hints", label: "Toolbar hints" },
+        { value: "unknown", label: "Unknown" },
       ]);
       populateSelect(els.fObstructionControl, [
-        { value: "hex_picker", label: "hex_picker (Hex picker)" },
-        { value: "unknown", label: "unknown" },
+        { value: "hex_picker", label: "Color picker" },
+        { value: "unknown", label: "Unknown" },
       ]);
       populateSelect(els.fFixPolicy, [
-        { value: "reposition_hex_picker", label: "reposition_hex_picker (.patch-reposition-hex-picker)" },
-        { value: "none", label: "none" },
-        { value: "unknown", label: "unknown" },
+        { value: "reposition_hex_picker", label: "Move the color picker beside Preferences" },
+        { value: "none", label: "No change" },
+        { value: "unknown", label: "Unknown" },
       ]);
       populateSelect(els.fViewportMode, [
         { value: "known", label: "1280 × 720 (Excalidraw desktop)" },
@@ -111,17 +112,17 @@
       ]);
     } else {
       populateSelect(els.fTargetControl, [
-        { value: "book_button", label: "book_button (Book)" },
-        { value: "unknown", label: "unknown" },
+        { value: "book_button", label: "Book button" },
+        { value: "unknown", label: "Unknown" },
       ]);
       populateSelect(els.fObstructionControl, [
-        { value: "sticky_footer", label: "sticky_footer (Sticky Footer)" },
-        { value: "unknown", label: "unknown" },
+        { value: "sticky_footer", label: "Sticky footer" },
+        { value: "unknown", label: "Unknown" },
       ]);
       populateSelect(els.fFixPolicy, [
-        { value: "checkout_footer_clearance", label: "checkout_footer_clearance" },
-        { value: "none", label: "none" },
-        { value: "unknown", label: "unknown" },
+        { value: "checkout_footer_clearance", label: "Add space below the Book button" },
+        { value: "none", label: "No change" },
+        { value: "unknown", label: "Unknown" },
       ]);
       populateSelect(els.fViewportMode, [
         { value: "known", label: "390 × 844 (mobile checkout)" },
@@ -142,7 +143,8 @@
 
     if (!caseDef) return;
 
-    els.caseRolePill.textContent = caseDef.isPrimary ? "Real-bug reproduction" : "Secondary fixture";
+    els.caseRolePill.textContent = caseDef.isPrimary ? "Real bug example" : "Demo case";
+    els.exampleResult.classList.toggle("hidden", caseId !== "excalidraw_10863");
     if (caseDef.sourceUrl) {
       els.caseSourceLink.href = caseDef.sourceUrl;
       const span = els.caseSourceLink.querySelector("span");
@@ -161,6 +163,7 @@
     els.viewportChip.textContent = `${caseDef.defaultViewport.width} × ${caseDef.defaultViewport.height}`;
 
     els.demoImage.src = caseDef.demoScreenshotPath;
+    els.demoImage.alt = `Reproduction: ${caseDef.title}`;
     els.demoImage.classList.toggle("mobile-frame", caseDef.isMobileViewport);
     els.demoVideoSrc.src = caseDef.demoVideoPath;
     els.demoVideo.classList.toggle("mobile-frame", caseDef.isMobileViewport);
@@ -337,7 +340,7 @@
     showNotice(els.proposeError, "");
     els.btnProposeGemini.disabled = true;
     const labelSpan = els.btnProposeGemini.querySelector("span");
-    if (labelSpan) labelSpan.textContent = "Analyzing with Gemini…";
+    if (labelSpan) labelSpan.textContent = "Gemini is reviewing the bug…";
 
     try {
       const payload = {
@@ -370,7 +373,7 @@
     } finally {
       els.btnProposeGemini.disabled = false;
       const labelSpan = els.btnProposeGemini.querySelector("span");
-      if (labelSpan) labelSpan.textContent = "Propose check with Gemini";
+      if (labelSpan) labelSpan.textContent = "Propose a fix with Gemini";
     }
   });
 
@@ -423,10 +426,10 @@
       title.className = "verdict-title";
       title.textContent =
         r.variant === "broken"
-          ? "Before (unpatched)"
+          ? "Before the fix"
           : r.variant === "fixed"
-            ? "After (patched)"
-            : "Missing state";
+            ? "After the fix"
+            : "Target missing";
 
       const pill = document.createElement("span");
       pill.className =
@@ -451,9 +454,9 @@
 
       metrics.appendChild(
         makeMetric(
-          "Sample points (3×3)",
+          "Clickable test points",
           r.totalSamplePoints > 0
-            ? `${r.clearPoints}/${r.totalSamplePoints} clear · ${r.obstructedPoints} blocked`
+            ? `${r.clearPoints} of ${r.totalSamplePoints} · ${r.obstructedPoints} blocked`
             : "Target absent"
         )
       );
@@ -569,7 +572,7 @@
     els.btnRunBoth.disabled = true;
     els.btnRunAllThree.disabled = true;
     els.verdictsSection.classList.remove("hidden");
-    els.runStatus.textContent = `Running real Chromium hit-tests (${variants.join(", ")})…`;
+    els.runStatus.textContent = "Chromium is checking where the clicks land…";
 
     try {
       const res = await fetch("/api/verify", {
@@ -590,7 +593,7 @@
       }
 
       renderVerdicts(data.results, data.caseMeta || getActiveCase());
-      els.runStatus.textContent = `Verified ${data.results.length} fixture state(s) independently in headless Chromium.`;
+      els.runStatus.textContent = `Chromium checked ${data.results.length} versions of the reproduction. Compare which clicks reach the control.`;
 
       await fetchPlaywrightExport(proposal);
       els.patchExportSection.classList.remove("hidden");

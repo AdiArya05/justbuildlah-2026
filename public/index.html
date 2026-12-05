@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Patch Check — Real-Browser UI Regression Proof</title>
+  <title>Patch Check — Verify UI fixes in a real browser</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/patch-check-icon-32.png?v=4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -50,32 +50,30 @@
 
     <main class="flow">
       <!-- HERO + INPUT OUTLINE PANEL -->
-      <section class="hero-section" aria-labelledby="case-heading">
-        <div class="hero-meta">
-          <span class="chip chip-blue" id="case-role-pill">Real-bug reproduction</span>
-          <a
-            id="case-source-link"
-            class="source-link"
-            href="https://github.com/excalidraw/excalidraw/issues/10863"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span>excalidraw/excalidraw#10863</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 17L17 7"></path>
-              <path d="M9 7h8v8"></path>
-            </svg>
-          </a>
-        </div>
-
-        <h1 id="case-heading" class="hero-title">
-          The hex picker covers Toolbar hints
-        </h1>
-        <p id="case-provenance" class="hero-copy">
-          Observed in Excalidraw at 1280 × 720. Run the same check on a local reproduction.
-        </p>
+      <section class="hero-section" aria-labelledby="product-heading">
+        <h1 id="product-heading" class="hero-title">Turn UI bugs into verified fixes</h1>
+        <p class="hero-copy">Start with a screenshot or recording. Gemini suggests a fix, a real browser checks it, and you get a Playwright test you can rerun.</p>
 
         <div class="outline-panel">
+          <div class="case-header">
+            <h2 id="case-heading" class="case-title">The hex picker covers Toolbar hints</h2>
+            <div class="case-meta">
+              <span class="chip chip-blue" id="case-role-pill">Real bug example</span>
+              <a
+                id="case-source-link"
+                class="source-link"
+                href="https://github.com/excalidraw/excalidraw/issues/10863"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>excalidraw/excalidraw#10863</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17L17 7"></path>
+                  <path d="M9 7h8v8"></path>
+                </svg>
+              </a>
+            </div>
+          </div>
           <div class="evidence-grid">
             <div class="evidence-media-col">
               <div class="panel-bar">
@@ -86,11 +84,8 @@
                 </div>
 
                 <div class="panel-links">
-                  <span id="viewport-chip" class="quiet-meta">1280 × 720</span>
-                  <span class="dot-sep" aria-hidden="true">·</span>
-                  <a id="link-broken" href="/fixtures/excalidraw/broken" target="_blank" rel="noopener">Before</a>
-                  <a id="link-fixed" href="/fixtures/excalidraw/fixed" target="_blank" rel="noopener">After</a>
-                  <a id="link-missing" href="/fixtures/excalidraw/missing" target="_blank" rel="noopener">Missing</a>
+                  <a id="link-broken" href="/fixtures/excalidraw/broken" target="_blank" rel="noopener">Before fix</a>
+                  <a id="link-fixed" href="/fixtures/excalidraw/fixed" target="_blank" rel="noopener">After fix</a>
                 </div>
               </div>
 
@@ -122,36 +117,44 @@
             </div>
 
             <div class="evidence-action-col">
+              <div id="example-result" class="example-result">
+                <span class="note-label">Example result · clickable test points</span>
+                <div class="example-result-values">
+                  <span class="chip chip-red">Before <strong>0 / 9</strong></span>
+                  <span aria-hidden="true">→</span>
+                  <span class="chip chip-green">After <strong>9 / 9</strong></span>
+                </div>
+              </div>
               <div class="note-wrap">
-                <label for="bug-note" class="note-label">Bug note</label>
+                <label for="bug-note" class="note-label">Describe the bug</label>
                 <textarea
                   id="bug-note"
                   rows="3"
                   maxlength="1000"
                   class="note-input"
                   placeholder="Optional short note about the visible UI obstruction"
-                >In Excalidraw at 1280×720, opening the Canvas background hex picker and then Preferences leaves the fixed hex picker open on top of Toolbar hints.</textarea>
+                >Open Excalidraw’s canvas color picker, then Preferences. At 1280 × 720, the picker covers Toolbar hints so it can’t be clicked.</textarea>
               </div>
 
               <button type="button" id="btn-propose-gemini" class="btn-blue btn-primary-full">
-                <span>Propose check with Gemini</span>
+                <span>Propose a fix with Gemini</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M9 18l6-6-6-6"></path>
                 </svg>
               </button>
 
-              <div class="quiet-actions">
-                <button type="button" id="btn-load-sample" class="btn-tonal">
-                  Load sample check (SAMPLE DATA)
-                </button>
-                <button type="button" id="btn-load-unknown" class="btn-outline">
-                  Unknown case
-                </button>
-              </div>
-
-              <p class="repro-footnote">
-                Local same-origin reproduction matching the 5 Dec live observation; upstream Excalidraw is untouched.
-              </p>
+              <details class="demo-options">
+                <summary>More demo options</summary>
+                <div class="quiet-actions">
+                  <button type="button" id="btn-load-sample" class="btn-tonal">Load sample check</button>
+                  <button type="button" id="btn-load-unknown" class="btn-outline">Try an unknown case</button>
+                </div>
+                <div class="panel-links">
+                  <span id="viewport-chip" class="quiet-meta">1280 × 720</span>
+                  <a id="link-missing" href="/fixtures/excalidraw/missing" target="_blank" rel="noopener">Open missing target fixture</a>
+                </div>
+                <p id="case-provenance" class="repro-footnote">Observed in Excalidraw at 1280 × 720. Run the same check on a local reproduction.</p>
+              </details>
 
               <div id="propose-error" class="banner banner-red hidden" role="alert"></div>
             </div>
@@ -163,8 +166,8 @@
       <section id="proposal-section" class="flow-section hidden" aria-labelledby="proposal-heading">
         <div class="section-head">
           <div>
-            <h2 id="proposal-heading" class="section-title">Proposed check &amp; guarded local patch</h2>
-            <p class="section-copy">Confirm the allowlisted controls, then apply the local CSS policy and run Chromium hit-testing on both states.</p>
+            <h2 id="proposal-heading" class="section-title">Review the proposed fix</h2>
+            <p class="section-copy">Confirm the blocked control and suggested change, then test the reproduction before and after applying the fix.</p>
           </div>
           <span id="proposal-source-pill" class="chip chip-blue">Live Gemini</span>
         </div>
@@ -176,13 +179,13 @@
             <div class="spec-field">
               <label for="f-check-type">Check</label>
               <select id="f-check-type">
-                <option value="target_not_obscured">target_not_obscured</option>
-                <option value="unknown">unknown</option>
+                <option value="target_not_obscured">Check whether clicks reach the control</option>
+                <option value="unknown">Unknown</option>
               </select>
             </div>
 
             <div class="spec-field">
-              <label for="f-target-control">Target control</label>
+              <label for="f-target-control">Blocked control</label>
               <select id="f-target-control"></select>
             </div>
 
@@ -192,7 +195,7 @@
             </div>
 
             <div class="spec-field">
-              <label for="f-fix-policy">Guarded CSS policy</label>
+              <label for="f-fix-policy">Proposed fix</label>
               <select id="f-fix-policy"></select>
             </div>
 
@@ -220,12 +223,12 @@
           <div class="confirm-bar">
             <label class="confirm-check">
               <input type="checkbox" id="chk-confirm" checked />
-              <span>Confirm this typed check for independent Chromium verification</span>
+              <span>Confirm this check before running Chromium</span>
             </label>
 
             <div class="quiet-actions">
               <button type="button" id="btn-run-both" class="btn-blue">
-                <span>Apply fix &amp; verify both</span>
+                <span>Test before and after</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 12h14"></path>
                   <path d="M13 6l6 6-6 6"></path>
@@ -243,8 +246,8 @@
       <section id="verdicts-section" class="flow-section hidden" aria-labelledby="verdicts-heading">
         <div class="section-head">
           <div>
-            <h2 id="verdicts-heading" class="section-title">Independent browser proof</h2>
-            <p id="run-status" class="section-copy" aria-live="polite">Hit-tested directly in headless Chromium across 9 target points (x/y ratios 0.2, 0.5, 0.8).</p>
+            <h2 id="verdicts-heading" class="section-title">Did the fix work?</h2>
+            <p id="run-status" class="section-copy" aria-live="polite">Chromium tests whether clicks reach the control before and after the fix.</p>
           </div>
           <button type="button" id="btn-export-pw" class="btn-outline">
             Export Playwright test
@@ -277,7 +280,7 @@
                 <button type="button" id="btn-download-pw" class="btn-outline btn-sm">Download</button>
               </div>
             </div>
-            <p class="subpanel-copy">Fixed-template Playwright regression test (no model-generated executable code).</p>
+            <p class="subpanel-copy">Rerun this Playwright test to catch the same bug if it returns.</p>
             <pre id="export-code" class="code-well"></pre>
           </div>
         </div>

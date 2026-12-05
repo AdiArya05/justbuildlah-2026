@@ -101,7 +101,7 @@ export const CASES: Record<CaseId, CaseDefinition> = {
     demoVideoPath: "/demo/excalidraw-10863-bug.webm",
     demoScreenshotPath: "/demo/excalidraw-10863-bug.png",
     defaultBugNote:
-      "In Excalidraw at 1280×720, opening the Canvas background hex picker and then Preferences leaves the fixed hex picker open on top of Toolbar hints.",
+      "Open Excalidraw’s canvas color picker, then Preferences. At 1280 × 720, the picker covers Toolbar hints so it can’t be clicked.",
   },
   mobile_checkout: {
     id: "mobile_checkout",
