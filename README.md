@@ -4,7 +4,7 @@ Patch Check turns a UI bug recording into a proposed fix, verifies it in Chromiu
 
 **Excalidraw case · 0/9 → 9/9 reachable points.** At 1280 × 720, the hex picker intercepts clicks on Toolbar hints. After applying the patch in a reduced local reproduction, all nine points reach the toggle, the toggle changes state, and the picker still accepts a hex color.
 
-[Open Patch Check on Cloud Run](https://patch-check-ghpejlegrq-as.a.run.app/) · [Original Excalidraw issue #10863](https://github.com/excalidraw/excalidraw/issues/10863)
+[Run the live demo on Cloud Run](https://patch-check-ghpejlegrq-as.a.run.app/) · [Watch the 2:38 submission demo](https://drive.google.com/file/d/1YuPUOwzQzeK_xr2mkJ0QwLCtoCDlzFbZ/view) · [Original Excalidraw issue #10863](https://github.com/excalidraw/excalidraw/issues/10863)
 
 ## Reproduce the result
 
@@ -46,7 +46,9 @@ The Excalidraw pass also requires a click that changes the toggle's `aria-checke
 
 ### Live model spot checks
 
-On 5 December 2026, a live Cloud Run replay with the bundled recording returned the expected proposal from Gemini 4 Neon, produced the Excalidraw verdicts in the table, and exported the Playwright spec. The exported spec's two tests passed against the same deployment. With a shorter note that omitted the control names, the recording still produced the expected toggle, picker and fix policy. A checkout screenshot submitted to the Excalidraw case returned `unknown`. Each model input was tried once.
+On 5 December 2026, a signed-out Cloud Run replay used the bundled Excalidraw recording and the note “In Preferences at 1280 × 720, a popover covers a setting and stops clicks.” Gemini 4 Neon returned `toolbar_hints`, `hex_picker`, and `reposition_hex_picker`. The independent Chromium run returned `fail` (0/9), `pass` (9/9), and `unable_to_verify` (target absent). It also measured the toggle changing from `false` to `true` and the hex input updating the canvas to `#edf2ff`. The export endpoint produced `patch-check-excalidraw-10863.spec.ts`.
+
+In separate submission-day spot checks, the exported spec's two tests passed against the Cloud Run deployment, and a checkout screenshot sent to the Excalidraw case returned `unknown`.
 
 ## Run from a clean checkout
 
