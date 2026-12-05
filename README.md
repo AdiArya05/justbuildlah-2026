@@ -4,18 +4,18 @@ Patch Check turns a UI bug recording into a proposed fix, verifies it in Chromiu
 
 **Excalidraw case · 0/9 → 9/9 reachable points.** At 1280 × 720, the hex picker intercepts clicks on Toolbar hints. After applying the patch in a reduced local reproduction, all nine points reach the toggle, the toggle changes state, and the picker still accepts a hex color.
 
-[Run the live demo on Cloud Run](https://patch-check-ghpejlegrq-as.a.run.app/) · [Watch the 2:38 submission demo](https://drive.google.com/file/d/1YuPUOwzQzeK_xr2mkJ0QwLCtoCDlzFbZ/view) · [Original Excalidraw issue #10863](https://github.com/excalidraw/excalidraw/issues/10863)
+[Run the live demo on Cloud Run](https://patch-check-ghpejlegrq-as.a.run.app/) · [Watch the 2:38 demo](https://drive.google.com/file/d/1YuPUOwzQzeK_xr2mkJ0QwLCtoCDlzFbZ/view) · [Original Excalidraw issue #10863](https://github.com/excalidraw/excalidraw/issues/10863)
 
-## Gavel review guide
+## Demo walkthrough
 
-Follow the working flow from **0:38 to 1:25** in the submission video, or [run it in your browser](#reproduce-the-result). The bundled recording is ready to use on the public deployment.
+The full workflow runs from **0:38 to 1:25** in the demo. You can [replay it in your browser](#reproduce-the-result) with the bundled bug recording.
 
-| Judging criterion | Video cue | Evidence to inspect |
+| Time | Step | What happens |
 | --- | --- | --- |
-| Gemini and Google services | **0:50** for Neon, **1:57** for Cloud Run | [Gemini request and schema](src/gemini.ts) identify what to check from media and a note. Cloud Run hosts the app and browser runner. |
-| Technical merit | **1:03** | [Chromium verifier](src/verifier.ts) measures 0/9 → 9/9 at the same viewport and confirms that the toggle and color input both work. |
-| Execution | **0:38–1:25** | [Run the recorded workflow](#reproduce-the-result) from input to proposed fix, measured result, and test export. |
-| Wow factor | **1:20** | The bug report becomes a [downloadable Playwright regression test](#run-an-exported-spec). The same spec passes the patched fixture and catches the obstruction in the broken baseline. |
+| **0:50** | Read the bug evidence | [Gemini 4 Neon](src/gemini.ts) identifies the control, obstruction, and proposed fix from the recording and note. |
+| **1:03** | Verify the fix in Chromium | The [browser check](src/verifier.ts) measures 0/9 → 9/9 reachable points at the same viewport and confirms that the toggle and color input both work. |
+| **1:20** | Export a regression test | The [Playwright spec](#run-an-exported-spec) passes the patched fixture and catches the obstruction in the broken baseline. |
+| **1:57** | See how it’s deployed | Cloud Run hosts the app and Chromium runner, with the container in Artifact Registry and the Gemini API key in Secret Manager. |
 
 ## Reproduce the result
 
@@ -59,7 +59,7 @@ The Excalidraw pass also requires a click that changes the toggle's `aria-checke
 
 On 5 December 2026, a signed-out Cloud Run replay used the bundled Excalidraw recording and the note “In Preferences at 1280 × 720, a popover covers a setting and stops clicks.” Gemini 4 Neon returned `toolbar_hints`, `hex_picker`, and `reposition_hex_picker`. The independent Chromium run returned `fail` (0/9), `pass` (9/9), and `unable_to_verify` (target absent). It also measured the toggle changing from `false` to `true` and the hex input updating the canvas to `#edf2ff`. The export endpoint produced `patch-check-excalidraw-10863.spec.ts`.
 
-In separate submission-day spot checks, the exported spec's two tests passed against the Cloud Run deployment, and a checkout screenshot sent to the Excalidraw case returned `unknown`.
+In separate spot checks, the exported spec's two tests passed against the Cloud Run deployment, and a checkout screenshot sent to the Excalidraw case returned `unknown`.
 
 ## Run from a clean checkout
 
