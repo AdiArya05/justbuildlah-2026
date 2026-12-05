@@ -293,7 +293,7 @@
       showNotice(els.fUnknownRow, "");
     }
 
-    els.proposalSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    els.proposalSection.scrollIntoView({ block: "nearest" });
   }
 
   function readProposalFromForm() {
@@ -594,7 +594,7 @@
 
       await fetchPlaywrightExport(proposal);
       els.patchExportSection.classList.remove("hidden");
-      els.verdictsSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      els.verdictsSection.scrollIntoView({ block: "nearest" });
     } catch {
       showNotice(els.verifyError, "Network error calling /api/verify.");
       els.runStatus.textContent = "Verification error";
@@ -609,7 +609,7 @@
   els.btnExportPw.addEventListener("click", async () => {
     await fetchPlaywrightExport(readProposalFromForm());
     els.patchExportSection.classList.remove("hidden");
-    els.patchExportSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    els.patchExportSection.scrollIntoView({ block: "nearest" });
   });
 
   els.btnCopyPw.addEventListener("click", async () => {

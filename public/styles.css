@@ -20,13 +20,20 @@
   --radius-panel: 28px;
   --radius-inner: 18px;
   --radius-pill: 999px;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-fast: 150ms;
+  --motion-enter: 260ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html, body {
@@ -116,7 +123,7 @@ html, body {
   padding: 8px 18px;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: background 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease);
+  transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease);
 }
 
 .case-pill:hover {
@@ -338,7 +345,7 @@ html, body {
   padding: 6px 14px;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: background 150ms var(--ease), color 150ms var(--ease);
+  transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease);
 }
 
 .mode-pill.active {
@@ -384,6 +391,10 @@ html, body {
   justify-content: center;
   align-items: center;
   min-height: 220px;
+}
+
+.preview-canvas > :not(.hidden) {
+  animation: fadeIn var(--motion-fast) var(--ease) both;
 }
 
 .preview-media {
@@ -471,17 +482,16 @@ html, body {
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 160ms var(--ease), box-shadow 160ms var(--ease), transform 140ms var(--ease);
+  transition: background var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease);
 }
 
 .btn-blue:hover:not(:disabled) {
   background: var(--blue-hover);
   box-shadow: 0 2px 8px rgba(11, 87, 208, 0.24);
-  transform: translateY(-1px);
 }
 
 .btn-blue:active:not(:disabled) {
-  transform: translateY(0);
+  transform: scale(0.97);
 }
 
 .btn-blue:disabled {
@@ -565,18 +575,35 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  animation: fadeUp 180ms var(--ease);
 }
 
-@keyframes fadeUp {
+.flow-section:not(.hidden),
+.verdict-card {
+  animation: enter var(--motion-enter) var(--ease-enter) both;
+}
+
+.verdict-card:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.verdict-card:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+@keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .section-head {
@@ -814,9 +841,16 @@ input:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .btn-blue:active:not(:disabled) {
+    transform: none;
   }
 }
