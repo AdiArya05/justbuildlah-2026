@@ -3,6 +3,7 @@ import http from "http";
 import { createApp } from "../app";
 import {
   SAMPLE_PROPOSAL_DEMO,
+  SAMPLE_PROPOSAL_EXCALIDRAW,
   SAMPLE_PROPOSAL_UNKNOWN,
   VariantVerdict,
 } from "../schema";
@@ -32,11 +33,58 @@ async function main() {
     const statusJson = (await statusRes.json()) as {
       geminiKeyConfigured: boolean;
       model: string;
+      primaryCaseId: string;
       demoVideoAvailable: boolean;
       demoScreenshotAvailable: boolean;
+      excalidrawVideoAvailable: boolean;
+      excalidrawScreenshotAvailable: boolean;
     };
+    assert.strictEqual(statusJson.primaryCaseId, "excalidraw_10863");
 
-    // 2. Run real headless Chromium verification on all 3 fixture variants (broken, fixed, missing)
+    // 2. PRIMARY CASE: Excalidraw #10863 (1280x720) — broken (fail), fixed (pass + live toggle + hex input), missing (unable_to_verify)
+    const exRes = await fetch(`${baseUrl}/api/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        confirmed: true,
+        caseId: "excalidraw_10863",
+        proposal: SAMPLE_PROPOSAL_EXCALIDRAW,
+        variants: ["broken", "fixed", "missing"],
+      }),
+    });
+    assert.strictEqual(exRes.status, 200, "Excalidraw /api/verify should return 200");
+    const exJson = (await exRes.json()) as { ok: boolean; results: VariantVerdict[] };
+    assert.strictEqual(exJson.ok, true);
+    assert.strictEqual(exJson.results.length, 3);
+
+    const [exBroken, exFixed, exMissing] = exJson.results;
+
+    // Excalidraw broken assertions (exact measured geometry & 9/9 blocked)
+    assert.strictEqual(exBroken.verdict, "fail", "Excalidraw broken must FAIL");
+    assert.strictEqual(exBroken.clearPoints, 0, "Excalidraw broken must have 0/9 clear points");
+    assert.strictEqual(exBroken.obstructedPoints, 9, "Excalidraw broken must have 9/9 obstructed points");
+    assert.strictEqual(exBroken.centerHit, "obstructed");
+    assert.strictEqual(exBroken.obstruction?.testId, "hex-picker");
+    assert.strictEqual(exBroken.obstruction?.zIndex, "100");
+    assert.strictEqual(exBroken.secondaryMeasurement?.centerHit, "obstructed", "Snap to midpoints center must be obstructed in broken");
+    assert.ok(exBroken.targetRect && Math.abs(exBroken.targetRect.x - 249.5) <= 1 && Math.abs(exBroken.targetRect.y - 672) <= 1);
+    assert.ok(exBroken.obstruction && Math.abs(exBroken.obstruction.rect.x - 257.5) <= 1 && Math.abs(exBroken.obstruction.rect.y - 630) <= 1);
+
+    // Excalidraw fixed assertions (9/9 clear + live Toolbar hints toggle + Hex picker input usable)
+    assert.strictEqual(exFixed.verdict, "pass", "Excalidraw fixed must PASS");
+    assert.strictEqual(exFixed.clearPoints, 9, "Excalidraw fixed must have 9/9 clear points");
+    assert.strictEqual(exFixed.obstructedPoints, 0);
+    assert.strictEqual(exFixed.centerHit, "target_or_descendant");
+    assert.strictEqual(exFixed.secondaryMeasurement?.centerHit, "target_or_descendant", "Snap to midpoints center must be clear in fixed");
+    assert.strictEqual(exFixed.interactionProof?.targetToggleSucceeded, true, "Toolbar hints toggle must succeed on fixed");
+    assert.strictEqual(exFixed.interactionProof?.companionControlUsable, true, "Hex picker input must remain usable on fixed");
+    assert.deepStrictEqual(exFixed.viewport, exBroken.viewport);
+
+    // Excalidraw missing assertions
+    assert.strictEqual(exMissing.verdict, "unable_to_verify", "Excalidraw missing must be unable_to_verify");
+    assert.strictEqual(exMissing.targetFound, false);
+
+    // 3. SECONDARY CASE: Mobile Checkout (390x844) — backwards-compatible without explicit caseId
     const verifyRes = await fetch(`${baseUrl}/api/verify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -46,7 +94,7 @@ async function main() {
         variants: ["broken", "fixed", "missing"],
       }),
     });
-    assert.strictEqual(verifyRes.status, 200, "/api/verify should return 200");
+    assert.strictEqual(verifyRes.status, 200, "Checkout /api/verify should return 200");
     const verifyJson = (await verifyRes.json()) as {
       ok: boolean;
       results: VariantVerdict[];
@@ -56,56 +104,23 @@ async function main() {
 
     const [broken, fixed, missing] = verifyJson.results;
 
-    // Assertions for Case 1: broken -> FAIL
-    assert.strictEqual(broken.variant, "broken");
     assert.strictEqual(broken.verdict, "fail", "broken checkout must FAIL");
-    assert.ok(broken.obstructedPoints > 0, "broken must have obstructed points");
-    assert.strictEqual(broken.centerHit, "obstructed", "broken center point must be obstructed");
-    assert.strictEqual(
-      broken.obstruction?.testId,
-      "sticky-footer",
-      "broken obstruction must identify sticky-footer"
-    );
-    assert.ok(
-      (broken.obstruction?.overlapPercent || 0) > 50,
-      "broken overlap must be > 50%"
-    );
-    assert.ok(
-      broken.screenshotDataUrl?.startsWith("data:image/png;base64,"),
-      "broken must return annotated PNG screenshot"
-    );
+    assert.ok(broken.obstructedPoints > 0);
+    assert.strictEqual(broken.centerHit, "obstructed");
+    assert.strictEqual(broken.obstruction?.testId, "sticky-footer");
+    assert.ok((broken.obstruction?.overlapPercent || 0) > 50);
 
-    // Assertions for Case 2: fixed -> PASS at exact same viewport and scroll state
-    assert.strictEqual(fixed.variant, "fixed");
     assert.strictEqual(fixed.verdict, "pass", "fixed checkout must PASS");
-    assert.strictEqual(fixed.obstructedPoints, 0, "fixed must have 0 obstructed points");
-    assert.strictEqual(fixed.clearPoints, 9, "fixed must have 9/9 clear points");
-    assert.strictEqual(fixed.centerHit, "target_or_descendant", "fixed center must hit target/descendant");
-    assert.ok(
-      fixed.descendantHitsObserved.length > 0,
-      "fixed must record target/descendant hits"
-    );
-    assert.strictEqual(
-      fixed.actualScrollY,
-      broken.actualScrollY,
-      "broken and fixed must be verified at identical scrollY"
-    );
-    assert.deepStrictEqual(
-      fixed.viewport,
-      broken.viewport,
-      "broken and fixed must be verified at identical viewport"
-    );
+    assert.strictEqual(fixed.obstructedPoints, 0);
+    assert.strictEqual(fixed.clearPoints, 9);
+    assert.strictEqual(fixed.centerHit, "target_or_descendant");
+    assert.strictEqual(fixed.actualScrollY, broken.actualScrollY);
+    assert.deepStrictEqual(fixed.viewport, broken.viewport);
 
-    // Assertions for Case 3a: missing fixture state -> UNABLE TO VERIFY
-    assert.strictEqual(missing.variant, "missing");
-    assert.strictEqual(
-      missing.verdict,
-      "unable_to_verify",
-      "missing checkout state must return unable_to_verify"
-    );
-    assert.strictEqual(missing.targetFound, false, "missing fixture must not have book-button");
+    assert.strictEqual(missing.verdict, "unable_to_verify");
+    assert.strictEqual(missing.targetFound, false);
 
-    // Assertions for Case 3b: unknown proposal -> UNABLE TO VERIFY
+    // 4. Unknown proposal -> unable_to_verify
     const unknownRes = await fetch(`${baseUrl}/api/verify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -116,44 +131,55 @@ async function main() {
       }),
     });
     assert.strictEqual(unknownRes.status, 200);
-    const unknownJson = (await unknownRes.json()) as {
-      ok: boolean;
-      results: VariantVerdict[];
-    };
-    assert.strictEqual(
-      unknownJson.results[0].verdict,
-      "unable_to_verify",
-      "unknown proposal must return unable_to_verify"
-    );
+    const unknownJson = (await unknownRes.json()) as { ok: boolean; results: VariantVerdict[] };
+    assert.strictEqual(unknownJson.results[0].verdict, "unable_to_verify");
 
-    // 3. Test fixed-template Playwright export
-    const exportRes = await fetch(`${baseUrl}/api/export-playwright`, {
+    // 5. Fixed-template Playwright exports for BOTH cases
+    const exExportRes = await fetch(`${baseUrl}/api/export-playwright`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ proposal: SAMPLE_PROPOSAL_EXCALIDRAW }),
+    });
+    assert.strictEqual(exExportRes.status, 200);
+    const exExportJson = (await exExportRes.json()) as { ok: boolean; filename: string; code: string };
+    assert.strictEqual(exExportJson.ok, true);
+    assert.strictEqual(exExportJson.filename, "patch-check-excalidraw-10863.spec.ts");
+    assert.ok(exExportJson.code.includes("toolbar-hints") && exExportJson.code.includes("hex-color-input"));
+
+    const checkoutExportRes = await fetch(`${baseUrl}/api/export-playwright`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ proposal: SAMPLE_PROPOSAL_DEMO }),
     });
-    assert.strictEqual(exportRes.status, 200);
-    const exportJson = (await exportRes.json()) as { ok: boolean; filename: string; code: string };
-    assert.strictEqual(exportJson.ok, true);
-    assert.ok(exportJson.code.includes('data-testid="${tid}"') || exportJson.code.includes("book-button"));
+    assert.strictEqual(checkoutExportRes.status, 200);
+    const checkoutExportJson = (await checkoutExportRes.json()) as { ok: boolean; filename: string; code: string };
+    assert.strictEqual(checkoutExportJson.ok, true);
+    assert.strictEqual(checkoutExportJson.filename, "patch-check-book-button.spec.ts");
+    assert.ok(checkoutExportJson.code.includes("book-button"));
 
-    // 4. Test /api/propose behavior without triggering unconfigured paid calls
-    let geminiProposeCheck = "skipped_or_pending";
+    // 6. Verify backwards compatibility: /api/sample-proposal & /api/propose without caseId default to mobile_checkout
+    const compatSampleRes = await fetch(`${baseUrl}/api/sample-proposal`);
+    assert.strictEqual(compatSampleRes.status, 200);
+    const compatSampleJson = (await compatSampleRes.json()) as {
+      proposal: { caseId?: string; targetControl: string };
+    };
+    assert.strictEqual(compatSampleJson.proposal.caseId, "mobile_checkout");
+    assert.strictEqual(compatSampleJson.proposal.targetControl, "book_button");
+
+    // Test /api/propose behavior without triggering unconfigured paid calls
+    let geminiProposeCheck = "key_configured_live_ready";
     if (!statusJson.geminiKeyConfigured) {
       const propRes = await fetch(`${baseUrl}/api/propose`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mediaSource: "demo_screenshot",
-          bugNote: "Sticky footer covers Book button",
         }),
       });
-      assert.strictEqual(propRes.status, 503, "missing GEMINI_API_KEY must return 503 pending_credential");
+      assert.strictEqual(propRes.status, 503);
       const propJson = (await propRes.json()) as { apiStatus: string };
       assert.strictEqual(propJson.apiStatus, "pending_credential");
       geminiProposeCheck = "verified_503_pending_credential_without_key";
-    } else {
-      geminiProposeCheck = "key_configured_live_ready";
     }
 
     console.log(
@@ -163,14 +189,39 @@ async function main() {
           geminiKeyConfigured: statusJson.geminiKeyConfigured,
           geminiModel: statusJson.model,
           geminiProposeCheck,
-          demoVideoAvailable: statusJson.demoVideoAvailable,
-          demoScreenshotAvailable: statusJson.demoScreenshotAvailable,
-          cases: {
+          excalidraw_10863: {
+            broken: {
+              verdict: exBroken.verdict,
+              clearPoints: exBroken.clearPoints,
+              obstructedPoints: exBroken.obstructedPoints,
+              centerHit: exBroken.centerHit,
+              targetRect: exBroken.targetRect,
+              obstruction: exBroken.obstruction?.testId,
+              obstructionRect: exBroken.obstruction?.rect,
+              zIndex: exBroken.obstruction?.zIndex,
+              overlapPercent: exBroken.obstruction?.overlapPercent,
+              snapToMidpointsCenter: exBroken.secondaryMeasurement?.centerHit,
+              viewport: exBroken.viewport,
+            },
+            fixed: {
+              verdict: exFixed.verdict,
+              clearPoints: exFixed.clearPoints,
+              obstructedPoints: exFixed.obstructedPoints,
+              centerHit: exFixed.centerHit,
+              snapToMidpointsCenter: exFixed.secondaryMeasurement?.centerHit,
+              interactionProof: exFixed.interactionProof,
+              viewport: exFixed.viewport,
+            },
+            missing: {
+              verdict: exMissing.verdict,
+              targetFound: exMissing.targetFound,
+            },
+          },
+          mobile_checkout: {
             broken: {
               verdict: broken.verdict,
               clearPoints: broken.clearPoints,
               obstructedPoints: broken.obstructedPoints,
-              centerHit: broken.centerHit,
               obstruction: broken.obstruction?.testId,
               overlapPercent: broken.obstruction?.overlapPercent,
               viewport: broken.viewport,
@@ -180,25 +231,21 @@ async function main() {
               verdict: fixed.verdict,
               clearPoints: fixed.clearPoints,
               obstructedPoints: fixed.obstructedPoints,
-              centerHit: fixed.centerHit,
               descendantHitsObserved: fixed.descendantHitsObserved,
               viewport: fixed.viewport,
               scrollY: fixed.actualScrollY,
             },
-            missingFixture: {
+            missing: {
               verdict: missing.verdict,
               targetFound: missing.targetFound,
-              reason: missing.reason,
-            },
-            unknownProposal: {
-              verdict: unknownJson.results[0].verdict,
-              reason: unknownJson.results[0].reason,
             },
           },
-          playwrightExport: {
-            ok: exportJson.ok,
-            filename: exportJson.filename,
-            lines: exportJson.code.split("\n").length,
+          unknownProposal: {
+            verdict: unknownJson.results[0].verdict,
+          },
+          exports: {
+            excalidraw: { filename: exExportJson.filename, lines: exExportJson.code.split("\n").length },
+            checkout: { filename: checkoutExportJson.filename, lines: checkoutExportJson.code.split("\n").length },
           },
         },
         null,

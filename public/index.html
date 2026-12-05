@@ -3,210 +3,287 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Patch Check — Mobile UI Regression Verifier</title>
+  <title>Patch Check — Real-Browser UI Regression Proof</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="app-header">
-      <div>
-        <div class="brand-row">
-          <h1>Patch Check</h1>
-          <span class="tag">Mobile UI Regression Proof</span>
-        </div>
-        <p class="subtitle">
-          Turn a short mobile UI bug recording (or screenshot + note) into a confirmed, repeatable real-browser hit-test check.
-        </p>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+            <path d="M9 12.5l2 2 4.5-5"></path>
+          </svg>
+        </span>
+        <span class="brand-name">Patch Check</span>
       </div>
-      <div class="status-cluster">
-        <span id="gemini-status-pill" class="pill pill-neutral">Checking runtime…</span>
-        <span id="model-pill" class="pill pill-mono">model: —</span>
+
+      <div class="case-pill-bar" role="tablist" aria-label="Regression case">
+        <button
+          type="button"
+          class="case-pill active"
+          role="tab"
+          aria-selected="true"
+          data-case-id="excalidraw_10863"
+        >
+          Excalidraw #10863
+        </button>
+        <button
+          type="button"
+          class="case-pill"
+          role="tab"
+          aria-selected="false"
+          data-case-id="mobile_checkout"
+        >
+          Mobile Checkout
+        </button>
+      </div>
+
+      <div class="runtime-status" aria-live="polite">
+        <span id="status-dot" class="status-dot"></span>
+        <span id="gemini-status-text">Checking runtime…</span>
       </div>
     </header>
 
-    <main class="grid-main">
-      <!-- 1. INPUT -->
-      <section class="panel" aria-labelledby="sec-input">
-        <div class="panel-head">
-          <h2 id="sec-input">1. Bug Input</h2>
-          <div class="fixture-links">
-            <a href="/fixtures/checkout/broken" target="_blank" rel="noopener">Open broken fixture ↗</a>
-            <a href="/fixtures/checkout/fixed" target="_blank" rel="noopener">Open fixed fixture ↗</a>
-            <a href="/fixtures/checkout/missing" target="_blank" rel="noopener">Open missing fixture ↗</a>
-          </div>
+    <main class="flow">
+      <!-- HERO + INPUT OUTLINE PANEL -->
+      <section class="hero-section" aria-labelledby="case-heading">
+        <div class="hero-meta">
+          <span class="chip chip-blue" id="case-role-pill">Real-bug reproduction</span>
+          <a
+            id="case-source-link"
+            class="source-link"
+            href="https://github.com/excalidraw/excalidraw/issues/10863"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>excalidraw/excalidraw#10863</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17L17 7"></path>
+              <path d="M9 7h8v8"></path>
+            </svg>
+          </a>
         </div>
 
-        <div class="input-mode-tabs" role="tablist">
-          <button type="button" class="tab active" data-mode="demo_video">Demo Recording (.webm)</button>
-          <button type="button" class="tab" data-mode="demo_screenshot">Demo Screenshot (.png)</button>
-          <button type="button" class="tab" data-mode="upload">Upload Video / Image</button>
-        </div>
+        <h1 id="case-heading" class="hero-title">
+          The hex picker covers Toolbar hints
+        </h1>
+        <p id="case-provenance" class="hero-copy">
+          Observed in Excalidraw at 1280 × 720. Run the same check on a local reproduction.
+        </p>
 
-        <div class="input-layout">
-          <div class="media-preview-box">
-            <video id="demo-video-preview" controls loop muted playsinline class="media-el">
-              <source src="/demo/broken-checkout-bug.webm" type="video/webm" />
-            </video>
-            <img id="demo-image-preview" src="/demo/broken-checkout-bug.png" alt="Broken mobile checkout screenshot" class="media-el hidden" />
-            <div id="upload-box" class="upload-box hidden">
-              <label for="file-input" class="upload-label">Choose mobile bug video (.webm/.mp4) or screenshot (.png/.jpg/.webp), max 8 MB</label>
-              <input id="file-input" type="file" accept="video/webm,video/mp4,image/png,image/jpeg,image/webp" />
-              <div id="upload-preview-wrap" class="upload-preview-wrap hidden"></div>
-            </div>
-            <div id="media-caption" class="media-caption">
-              Purpose-made local recording of broken mobile checkout holding the sticky-footer obstruction visibly for &gt;2.5s.
-            </div>
-          </div>
+        <div class="outline-panel">
+          <div class="evidence-grid">
+            <div class="evidence-media-col">
+              <div class="panel-bar">
+                <div class="mode-pills" role="tablist" aria-label="Evidence input format">
+                  <button type="button" class="mode-pill active" role="tab" aria-selected="true" data-mode="demo_screenshot">Screenshot</button>
+                  <button type="button" class="mode-pill" role="tab" aria-selected="false" data-mode="demo_video">Recording</button>
+                  <button type="button" class="mode-pill" role="tab" aria-selected="false" data-mode="upload">Upload</button>
+                </div>
 
-          <div class="input-controls">
-            <label class="field-label" for="bug-note">Short bug note (optional context)</label>
-            <textarea
-              id="bug-note"
-              rows="4"
-              maxlength="1000"
-              placeholder="e.g., On mobile checkout scrolled to bottom, the sticky footer covers the Book button."
-            >On mobile checkout scrolled to the bottom, the sticky footer covers the Book button so it cannot be tapped.</textarea>
+                <div class="panel-links">
+                  <span id="viewport-chip" class="quiet-meta">1280 × 720</span>
+                  <span class="dot-sep" aria-hidden="true">·</span>
+                  <a id="link-broken" href="/fixtures/excalidraw/broken" target="_blank" rel="noopener">Before</a>
+                  <a id="link-fixed" href="/fixtures/excalidraw/fixed" target="_blank" rel="noopener">After</a>
+                  <a id="link-missing" href="/fixtures/excalidraw/missing" target="_blank" rel="noopener">Missing</a>
+                </div>
+              </div>
 
-            <div class="btn-stack">
-              <button type="button" id="btn-propose-gemini" class="btn btn-primary">
-                Propose Check with Gemini
-              </button>
-              <div class="sample-row">
-                <button type="button" id="btn-load-sample" class="btn btn-secondary">
-                  Load Sample Proposal (SAMPLE DATA)
-                </button>
-                <button type="button" id="btn-load-unknown" class="btn btn-ghost">
-                  Load Unknown Sample
-                </button>
+              <div class="preview-canvas">
+                <img
+                  id="demo-image-preview"
+                  src="/demo/excalidraw-10863-bug.png"
+                  alt="Reduced reproduction screenshot of Excalidraw issue 10863 showing the hex picker covering Toolbar hints"
+                  class="preview-media"
+                />
+                <video
+                  id="demo-video-preview"
+                  controls
+                  loop
+                  muted
+                  playsinline
+                  class="preview-media hidden"
+                >
+                  <source id="demo-video-src" src="/demo/excalidraw-10863-bug.webm" type="video/webm" />
+                </video>
+                <div id="upload-box" class="upload-box hidden">
+                  <label for="file-input" class="upload-prompt">
+                    Choose a local screenshot (.png, .jpg, .webp) or short recording (.webm, .mp4), up to 8 MB
+                  </label>
+                  <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,video/webm,video/mp4" />
+                  <div id="upload-preview-wrap" class="upload-preview-wrap hidden"></div>
+                </div>
               </div>
             </div>
 
-            <div id="propose-error" class="alert alert-error hidden" role="alert"></div>
+            <div class="evidence-action-col">
+              <div class="note-wrap">
+                <label for="bug-note" class="note-label">Bug note</label>
+                <textarea
+                  id="bug-note"
+                  rows="3"
+                  maxlength="1000"
+                  class="note-input"
+                  placeholder="Optional short note about the visible UI obstruction"
+                >In Excalidraw at 1280×720, opening the Canvas background hex picker and then Preferences leaves the fixed hex picker open on top of Toolbar hints.</textarea>
+              </div>
+
+              <button type="button" id="btn-propose-gemini" class="btn-blue btn-primary-full">
+                <span>Propose check with Gemini</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18l6-6-6-6"></path>
+                </svg>
+              </button>
+
+              <div class="quiet-actions">
+                <button type="button" id="btn-load-sample" class="btn-tonal">
+                  Load sample check (SAMPLE DATA)
+                </button>
+                <button type="button" id="btn-load-unknown" class="btn-outline">
+                  Unknown case
+                </button>
+              </div>
+
+              <p class="repro-footnote">
+                Local same-origin reproduction matching the 5 Dec live observation; upstream Excalidraw is untouched.
+              </p>
+
+              <div id="propose-error" class="banner banner-red hidden" role="alert"></div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. PROPOSED CHECK -->
-      <section class="panel" aria-labelledby="sec-proposal">
-        <div class="panel-head">
-          <h2 id="sec-proposal">2. Proposed Typed Check (Confirm Before Running)</h2>
-          <span id="proposal-source-badge" class="pill pill-neutral">No proposal loaded</span>
+      <!-- PROPOSED CHECK & SINGLE-TAP FIX -->
+      <section id="proposal-section" class="flow-section hidden" aria-labelledby="proposal-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="proposal-heading" class="section-title">Proposed check &amp; guarded local patch</h2>
+            <p class="section-copy">Confirm the allowlisted controls, then apply the local CSS policy and run Chromium hit-testing on both states.</p>
+          </div>
+          <span id="proposal-source-pill" class="chip chip-blue">Live Gemini</span>
         </div>
 
-        <div id="sample-warning-banner" class="alert alert-warning hidden"></div>
+        <div id="sample-warning-banner" class="banner banner-yellow hidden" role="status"></div>
 
-        <div id="proposal-empty" class="empty-state">
-          Run <strong>Propose Check with Gemini</strong> (requires server <code>GEMINI_API_KEY</code>) or click
-          <strong>Load Sample Proposal (SAMPLE DATA)</strong> to review and confirm a typed check.
-        </div>
-
-        <form id="proposal-form" class="proposal-form hidden">
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="f-check-type">Check Type (allowlisted)</label>
+        <div class="outline-panel">
+          <div class="spec-grid">
+            <div class="spec-field">
+              <label for="f-check-type">Check</label>
               <select id="f-check-type">
                 <option value="target_not_obscured">target_not_obscured</option>
                 <option value="unknown">unknown</option>
               </select>
             </div>
 
-            <div class="form-field">
-              <label for="f-target-control">Target Control (known fixture)</label>
-              <select id="f-target-control">
-                <option value="book_button">book_button (Book)</option>
-                <option value="unknown">unknown</option>
-              </select>
+            <div class="spec-field">
+              <label for="f-target-control">Target control</label>
+              <select id="f-target-control"></select>
             </div>
 
-            <div class="form-field">
-              <label for="f-obstruction-control">Obstruction Control (known fixture)</label>
-              <select id="f-obstruction-control">
-                <option value="sticky_footer">sticky_footer (Sticky Footer)</option>
-                <option value="unknown">unknown</option>
-              </select>
+            <div class="spec-field">
+              <label for="f-obstruction-control">Obstruction</label>
+              <select id="f-obstruction-control"></select>
             </div>
 
-            <div class="form-field">
-              <label for="f-scroll-state">Scroll State</label>
-              <select id="f-scroll-state">
-                <option value="bottom">bottom</option>
-                <option value="top">top</option>
-                <option value="unknown">unknown</option>
-              </select>
+            <div class="spec-field">
+              <label for="f-fix-policy">Guarded CSS policy</label>
+              <select id="f-fix-policy"></select>
             </div>
 
-            <div class="form-field">
+            <div class="spec-field">
               <label for="f-viewport-mode">Viewport</label>
-              <select id="f-viewport-mode">
-                <option value="known">390 × 844 (mobile checkout)</option>
+              <select id="f-viewport-mode"></select>
+            </div>
+
+            <div class="spec-field">
+              <label for="f-scroll-state">Scroll state</label>
+              <select id="f-scroll-state">
+                <option value="top">top</option>
+                <option value="bottom">bottom</option>
                 <option value="unknown">unknown</option>
               </select>
             </div>
-
-            <div class="form-field">
-              <label for="f-evidence-sec">Evidence Moment (sec)</label>
-              <input id="f-evidence-sec" type="text" readonly />
-            </div>
           </div>
 
-          <div class="proposal-meta">
-            <div><strong>Confidence:</strong> <span id="f-confidence">—</span></div>
-            <div><strong>Rationale:</strong> <span id="f-rationale">—</span></div>
-            <div id="f-unknown-row" class="hidden"><strong>Unknown reason:</strong> <span id="f-unknown-reason">—</span></div>
+          <div class="proposal-note-row">
+            <p id="f-rationale" class="proposal-rationale"></p>
+            <span id="f-evidence-meta" class="quiet-meta"></span>
           </div>
+          <div id="f-unknown-row" class="banner banner-yellow hidden"></div>
 
           <div class="confirm-bar">
-            <label class="checkbox-row">
+            <label class="confirm-check">
               <input type="checkbox" id="chk-confirm" checked />
-              <span>I confirm this typed check for same-origin local fixture verification (independent of proposal text).</span>
+              <span>Confirm this typed check for independent Chromium verification</span>
             </label>
 
-            <div class="run-actions">
-              <button type="button" id="btn-run-both" class="btn btn-accent">
-                Run on Both Versions (Broken vs Fixed)
+            <div class="quiet-actions">
+              <button type="button" id="btn-run-both" class="btn-blue">
+                <span>Apply fix &amp; verify both</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14"></path>
+                  <path d="M13 6l6 6-6 6"></path>
+                </svg>
               </button>
-              <button type="button" id="btn-run-all-three" class="btn btn-secondary">
-                Run All 3 (+ Missing State)
+              <button type="button" id="btn-run-all-three" class="btn-outline">
+                Include missing state
               </button>
             </div>
           </div>
-        </form>
+        </div>
       </section>
 
-      <!-- 3. SIDE-BY-SIDE VERDICTS -->
-      <section class="panel" aria-labelledby="sec-verdicts">
-        <div class="panel-head">
-          <h2 id="sec-verdicts">3. Independent Real-Browser Verdicts</h2>
-          <div class="verdict-tools">
-            <span id="run-status" class="muted">Idle</span>
-            <button type="button" id="btn-export-pw" class="btn btn-ghost hidden">
-              Export Playwright Test (.spec.ts)
-            </button>
+      <!-- PAIRED FAIL / PASS PROOF -->
+      <section id="verdicts-section" class="flow-section hidden" aria-labelledby="verdicts-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="verdicts-heading" class="section-title">Independent browser proof</h2>
+            <p id="run-status" class="section-copy" aria-live="polite">Hit-tested directly in headless Chromium across 9 target points (x/y ratios 0.2, 0.5, 0.8).</p>
           </div>
+          <button type="button" id="btn-export-pw" class="btn-outline">
+            Export Playwright test
+          </button>
         </div>
 
-        <div id="verify-error" class="alert alert-error hidden" role="alert"></div>
+        <div id="verify-error" class="banner banner-red hidden" role="alert"></div>
 
-        <div id="verdicts-empty" class="empty-state">
-          Confirm a proposed check and click <strong>Run on Both Versions</strong> to execute live Chromium
-          <code>elementFromPoint</code> hit-testing across 9 visible target points (accounting for descendants).
-        </div>
+        <div id="verdicts-grid" class="verdicts-grid"></div>
+      </section>
 
-        <div id="verdicts-grid" class="verdicts-grid hidden"></div>
-
-        <!-- 4. FIXED-TEMPLATE PLAYWRIGHT EXPORT -->
-        <div id="export-panel" class="export-panel hidden">
-          <div class="export-head">
-            <div>
-              <strong id="export-filename">patch-check-book-button.spec.ts</strong>
-              <span class="muted"> — Deterministic fixed template (no model-generated executable code)</span>
+      <!-- LOCAL CSS PATCH & DETERMINISTIC PLAYWRIGHT EXPORT -->
+      <section id="patch-export-section" class="flow-section hidden" aria-labelledby="patch-heading">
+        <div class="two-col">
+          <div class="outline-panel compact-panel">
+            <div class="subpanel-head">
+              <h3 id="patch-heading" class="subpanel-title">Local fixture CSS patch</h3>
+              <span class="chip chip-blue" id="patch-policy-tag">reposition_hex_picker</span>
             </div>
-            <div class="export-actions">
-              <button type="button" id="btn-copy-pw" class="btn btn-secondary">Copy</button>
-              <button type="button" id="btn-download-pw" class="btn btn-secondary">Download</button>
-            </div>
+            <p id="patch-summary" class="subpanel-copy"></p>
+            <pre id="patch-diff" class="code-well"></pre>
+            <p class="footnote">Applies only to this local same-origin fixture. No upstream production site is modified.</p>
           </div>
-          <pre id="export-code" class="code-block"></pre>
+
+          <div id="export-card" class="outline-panel compact-panel">
+            <div class="subpanel-head">
+              <h3 class="subpanel-title" id="export-filename">patch-check-excalidraw-10863.spec.ts</h3>
+              <div class="quiet-actions">
+                <button type="button" id="btn-copy-pw" class="btn-outline btn-sm">Copy</button>
+                <button type="button" id="btn-download-pw" class="btn-outline btn-sm">Download</button>
+              </div>
+            </div>
+            <p class="subpanel-copy">Fixed-template Playwright regression test (no model-generated executable code).</p>
+            <pre id="export-code" class="code-well"></pre>
+          </div>
         </div>
       </section>
     </main>

@@ -1,59 +1,71 @@
 (() => {
   const state = {
-    mediaMode: "demo_video",
+    casesById: {},
+    activeCaseId: "excalidraw_10863",
+    mediaMode: "demo_screenshot",
     uploadBase64: null,
     uploadMimeType: null,
     proposal: null,
     proposalSource: null,
     lastExportCode: null,
-    lastExportFilename: "patch-check.spec.ts",
+    lastExportFilename: "patch-check-excalidraw-10863.spec.ts",
   };
 
   const els = {
-    geminiStatusPill: document.getElementById("gemini-status-pill"),
-    modelPill: document.getElementById("model-pill"),
-    tabs: Array.from(document.querySelectorAll(".tab")),
-    demoVideo: document.getElementById("demo-video-preview"),
+    caseTabs: Array.from(document.querySelectorAll(".case-pill")),
+    mediaTabs: Array.from(document.querySelectorAll(".mode-pill")),
+    statusDot: document.getElementById("status-dot"),
+    geminiStatusText: document.getElementById("gemini-status-text"),
+    caseRolePill: document.getElementById("case-role-pill"),
+    caseSourceLink: document.getElementById("case-source-link"),
+    linkBroken: document.getElementById("link-broken"),
+    linkFixed: document.getElementById("link-fixed"),
+    linkMissing: document.getElementById("link-missing"),
+    caseHeading: document.getElementById("case-heading"),
+    caseProvenance: document.getElementById("case-provenance"),
+    viewportChip: document.getElementById("viewport-chip"),
     demoImage: document.getElementById("demo-image-preview"),
+    demoVideo: document.getElementById("demo-video-preview"),
+    demoVideoSrc: document.getElementById("demo-video-src"),
     uploadBox: document.getElementById("upload-box"),
     fileInput: document.getElementById("file-input"),
     uploadPreviewWrap: document.getElementById("upload-preview-wrap"),
-    mediaCaption: document.getElementById("media-caption"),
     bugNote: document.getElementById("bug-note"),
     btnProposeGemini: document.getElementById("btn-propose-gemini"),
     btnLoadSample: document.getElementById("btn-load-sample"),
     btnLoadUnknown: document.getElementById("btn-load-unknown"),
     proposeError: document.getElementById("propose-error"),
-    proposalSourceBadge: document.getElementById("proposal-source-badge"),
+    proposalSection: document.getElementById("proposal-section"),
+    proposalSourcePill: document.getElementById("proposal-source-pill"),
     sampleWarningBanner: document.getElementById("sample-warning-banner"),
-    proposalEmpty: document.getElementById("proposal-empty"),
-    proposalForm: document.getElementById("proposal-form"),
     fCheckType: document.getElementById("f-check-type"),
     fTargetControl: document.getElementById("f-target-control"),
     fObstructionControl: document.getElementById("f-obstruction-control"),
-    fScrollState: document.getElementById("f-scroll-state"),
+    fFixPolicy: document.getElementById("f-fix-policy"),
     fViewportMode: document.getElementById("f-viewport-mode"),
-    fEvidenceSec: document.getElementById("f-evidence-sec"),
-    fConfidence: document.getElementById("f-confidence"),
+    fScrollState: document.getElementById("f-scroll-state"),
     fRationale: document.getElementById("f-rationale"),
+    fEvidenceMeta: document.getElementById("f-evidence-meta"),
     fUnknownRow: document.getElementById("f-unknown-row"),
-    fUnknownReason: document.getElementById("f-unknown-reason"),
     chkConfirm: document.getElementById("chk-confirm"),
     btnRunBoth: document.getElementById("btn-run-both"),
     btnRunAllThree: document.getElementById("btn-run-all-three"),
+    verdictsSection: document.getElementById("verdicts-section"),
     runStatus: document.getElementById("run-status"),
     btnExportPw: document.getElementById("btn-export-pw"),
     verifyError: document.getElementById("verify-error"),
-    verdictsEmpty: document.getElementById("verdicts-empty"),
     verdictsGrid: document.getElementById("verdicts-grid"),
-    exportPanel: document.getElementById("export-panel"),
+    patchExportSection: document.getElementById("patch-export-section"),
+    patchPolicyTag: document.getElementById("patch-policy-tag"),
+    patchSummary: document.getElementById("patch-summary"),
+    patchDiff: document.getElementById("patch-diff"),
     exportFilename: document.getElementById("export-filename"),
     exportCode: document.getElementById("export-code"),
     btnCopyPw: document.getElementById("btn-copy-pw"),
     btnDownloadPw: document.getElementById("btn-download-pw"),
   };
 
-  function showError(el, msg) {
+  function showNotice(el, msg) {
     if (!msg) {
       el.textContent = "";
       el.classList.add("hidden");
@@ -63,46 +75,127 @@
     el.classList.remove("hidden");
   }
 
-  async function refreshStatus() {
-    try {
-      const res = await fetch("/api/status");
-      const data = await res.json();
-      els.modelPill.textContent = `model: ${data.model}`;
-      if (data.geminiKeyConfigured) {
-        els.geminiStatusPill.textContent = "GEMINI LIVE READY";
-        els.geminiStatusPill.className = "pill pill-live";
-      } else {
-        els.geminiStatusPill.textContent = "GEMINI CALL PENDING (GEMINI_API_KEY missing)";
-        els.geminiStatusPill.className = "pill pill-pending";
-      }
-      if (!data.demoVideoAvailable && data.demoScreenshotAvailable) {
-        setMediaMode("demo_screenshot");
-      }
-    } catch {
-      els.geminiStatusPill.textContent = "Status unavailable";
+  function populateSelect(selectEl, options) {
+    selectEl.innerHTML = "";
+    for (const opt of options) {
+      const o = document.createElement("option");
+      o.value = opt.value;
+      o.textContent = opt.label;
+      selectEl.appendChild(o);
     }
+  }
+
+  function getActiveCase() {
+    return state.casesById[state.activeCaseId] || null;
+  }
+
+  function syncCaseControls(caseDef) {
+    if (!caseDef) return;
+    if (caseDef.id === "excalidraw_10863") {
+      populateSelect(els.fTargetControl, [
+        { value: "toolbar_hints", label: "toolbar_hints (Toolbar hints)" },
+        { value: "unknown", label: "unknown" },
+      ]);
+      populateSelect(els.fObstructionControl, [
+        { value: "hex_picker", label: "hex_picker (Hex picker)" },
+        { value: "unknown", label: "unknown" },
+      ]);
+      populateSelect(els.fFixPolicy, [
+        { value: "reposition_hex_picker", label: "reposition_hex_picker (.patch-reposition-hex-picker)" },
+        { value: "none", label: "none" },
+        { value: "unknown", label: "unknown" },
+      ]);
+      populateSelect(els.fViewportMode, [
+        { value: "known", label: "1280 × 720 (Excalidraw desktop)" },
+        { value: "unknown", label: "unknown" },
+      ]);
+    } else {
+      populateSelect(els.fTargetControl, [
+        { value: "book_button", label: "book_button (Book)" },
+        { value: "unknown", label: "unknown" },
+      ]);
+      populateSelect(els.fObstructionControl, [
+        { value: "sticky_footer", label: "sticky_footer (Sticky Footer)" },
+        { value: "unknown", label: "unknown" },
+      ]);
+      populateSelect(els.fFixPolicy, [
+        { value: "checkout_footer_clearance", label: "checkout_footer_clearance" },
+        { value: "none", label: "none" },
+        { value: "unknown", label: "unknown" },
+      ]);
+      populateSelect(els.fViewportMode, [
+        { value: "known", label: "390 × 844 (mobile checkout)" },
+        { value: "unknown", label: "unknown" },
+      ]);
+    }
+  }
+
+  function applyCaseView(caseId) {
+    state.activeCaseId = caseId;
+    const caseDef = getActiveCase();
+
+    els.caseTabs.forEach((btn) => {
+      const active = btn.dataset.caseId === caseId;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    if (!caseDef) return;
+
+    els.caseRolePill.textContent = caseDef.isPrimary ? "Real-bug reproduction" : "Secondary fixture";
+    if (caseDef.sourceUrl) {
+      els.caseSourceLink.href = caseDef.sourceUrl;
+      const span = els.caseSourceLink.querySelector("span");
+      if (span) span.textContent = caseDef.sourceLabel;
+      els.caseSourceLink.classList.remove("hidden");
+    } else {
+      els.caseSourceLink.classList.add("hidden");
+    }
+
+    els.linkBroken.href = `${caseDef.fixtureBasePath}/broken`;
+    els.linkFixed.href = `${caseDef.fixtureBasePath}/fixed`;
+    els.linkMissing.href = `${caseDef.fixtureBasePath}/missing`;
+
+    els.caseHeading.textContent = caseDef.title;
+    els.caseProvenance.textContent = caseDef.provenanceNote;
+    els.viewportChip.textContent = `${caseDef.defaultViewport.width} × ${caseDef.defaultViewport.height}`;
+
+    els.demoImage.src = caseDef.demoScreenshotPath;
+    els.demoImage.classList.toggle("mobile-frame", caseDef.isMobileViewport);
+    els.demoVideoSrc.src = caseDef.demoVideoPath;
+    els.demoVideo.classList.toggle("mobile-frame", caseDef.isMobileViewport);
+    els.demoVideo.load();
+
+    els.bugNote.value = caseDef.defaultBugNote;
+
+    syncCaseControls(caseDef);
+    showNotice(els.proposeError, "");
+    showNotice(els.verifyError, "");
+
+    // Reset downstream flow when switching cases
+    state.proposal = null;
+    els.proposalSection.classList.add("hidden");
+    els.verdictsSection.classList.add("hidden");
+    els.patchExportSection.classList.add("hidden");
   }
 
   function setMediaMode(mode) {
     state.mediaMode = mode;
-    els.tabs.forEach((btn) => btn.classList.toggle("active", btn.dataset.mode === mode));
-    els.demoVideo.classList.toggle("hidden", mode !== "demo_video");
+    els.mediaTabs.forEach((btn) => {
+      const active = btn.dataset.mode === mode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
     els.demoImage.classList.toggle("hidden", mode !== "demo_screenshot");
+    els.demoVideo.classList.toggle("hidden", mode !== "demo_video");
     els.uploadBox.classList.toggle("hidden", mode !== "upload");
-
-    if (mode === "demo_video") {
-      els.mediaCaption.textContent =
-        "Purpose-made local recording of broken mobile checkout holding the sticky-footer obstruction visibly for >2.5s.";
-    } else if (mode === "demo_screenshot") {
-      els.mediaCaption.textContent =
-        "Fallback screenshot of the exact same broken mobile checkout state (390×844, scrolled to bottom).";
-    } else {
-      els.mediaCaption.textContent =
-        "Local media stays on this server; only sent to Gemini if you click Propose Check with Gemini.";
-    }
   }
 
-  els.tabs.forEach((btn) => {
+  els.caseTabs.forEach((btn) => {
+    btn.addEventListener("click", () => applyCaseView(btn.dataset.caseId));
+  });
+
+  els.mediaTabs.forEach((btn) => {
     btn.addEventListener("click", () => setMediaMode(btn.dataset.mode));
   });
 
@@ -110,11 +203,11 @@
     const file = els.fileInput.files && els.fileInput.files[0];
     if (!file) return;
     if (file.size > 8 * 1024 * 1024) {
-      showError(els.proposeError, "Selected file exceeds the 8 MB limit.");
+      showNotice(els.proposeError, "Selected file exceeds the 8 MB limit.");
       els.fileInput.value = "";
       return;
     }
-    showError(els.proposeError, "");
+    showNotice(els.proposeError, "");
     const reader = new FileReader();
     reader.onload = () => {
       const result = String(reader.result || "");
@@ -127,77 +220,113 @@
         v.src = result;
         v.controls = true;
         v.muted = true;
-        v.className = "media-el";
+        v.className = "preview-media";
         els.uploadPreviewWrap.appendChild(v);
       } else {
         const img = document.createElement("img");
         img.src = result;
-        img.className = "media-el";
-        img.alt = "Uploaded bug preview";
+        img.alt = "Uploaded bug media preview";
+        img.className = "preview-media";
         els.uploadPreviewWrap.appendChild(img);
       }
     };
     reader.readAsDataURL(file);
   });
 
+  async function refreshStatus() {
+    try {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      if (Array.isArray(data.cases)) {
+        for (const c of data.cases) {
+          state.casesById[c.id] = c;
+        }
+      }
+      if (data.geminiKeyConfigured) {
+        els.statusDot.className = "status-dot live";
+        els.geminiStatusText.textContent = `${data.model} · live ready`;
+      } else {
+        els.statusDot.className = "status-dot pending";
+        els.geminiStatusText.textContent = `${data.model} · key pending`;
+      }
+      applyCaseView(state.activeCaseId);
+    } catch {
+      els.geminiStatusText.textContent = "Runtime status unavailable";
+    }
+  }
+
   function renderProposal(proposal, meta) {
+    const caseDef = getActiveCase();
     state.proposal = proposal;
     state.proposalSource = meta.source;
 
-    els.proposalEmpty.classList.add("hidden");
-    els.proposalForm.classList.remove("hidden");
+    els.proposalSection.classList.remove("hidden");
 
     if (meta.source === "gemini_live") {
-      els.proposalSourceBadge.textContent = `LIVE GEMINI (${meta.model})`;
-      els.proposalSourceBadge.className = "pill pill-live";
+      els.proposalSourcePill.textContent = `Live Gemini (${meta.model})`;
+      els.proposalSourcePill.className = "chip chip-blue";
       els.sampleWarningBanner.classList.add("hidden");
     } else {
-      els.proposalSourceBadge.textContent = "SAMPLE DATA — NOT GEMINI";
-      els.proposalSourceBadge.className = "pill pill-sample";
+      els.proposalSourcePill.textContent = "SAMPLE DATA";
+      els.proposalSourcePill.className = "chip chip-yellow";
       els.sampleWarningBanner.textContent =
-        meta.sampleWarning ||
-        "SAMPLE DATA — Loaded from local sample data, NOT from a live Gemini API response.";
+        meta.sampleWarning || "SAMPLE DATA — Local demonstration check, NOT a live Gemini response.";
       els.sampleWarningBanner.classList.remove("hidden");
     }
 
+    syncCaseControls(caseDef);
     els.fCheckType.value = proposal.checkType;
     els.fTargetControl.value = proposal.targetControl;
     els.fObstructionControl.value = proposal.obstructionControl;
-    els.fScrollState.value = proposal.scrollState;
+    els.fFixPolicy.value = proposal.fixPolicy || "none";
     els.fViewportMode.value = proposal.viewport === "unknown" ? "unknown" : "known";
-    els.fEvidenceSec.value =
-      proposal.evidenceMomentSec === null ? "unknown / screenshot" : `${proposal.evidenceMomentSec}s`;
-    els.fConfidence.textContent = proposal.confidence;
+    els.fScrollState.value = proposal.scrollState;
+
     els.fRationale.textContent = proposal.rationale;
+    const momentTxt =
+      proposal.evidenceMomentSec !== null ? `Evidence @ ${proposal.evidenceMomentSec}s · ` : "";
+    els.fEvidenceMeta.textContent = `${momentTxt}confidence: ${proposal.confidence}`;
 
     if (proposal.unknownReason) {
-      els.fUnknownReason.textContent = proposal.unknownReason;
-      els.fUnknownRow.classList.remove("hidden");
+      showNotice(els.fUnknownRow, `Unknown evidence: ${proposal.unknownReason}`);
     } else {
-      els.fUnknownRow.classList.add("hidden");
+      showNotice(els.fUnknownRow, "");
     }
 
-    els.btnExportPw.classList.remove("hidden");
-    els.exportPanel.classList.add("hidden");
+    els.proposalSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function readConfirmedProposalFromForm() {
-    const checkType = els.fCheckType.value;
+  function readProposalFromForm() {
+    const caseDef = getActiveCase();
     const targetControl = els.fTargetControl.value;
     const obstructionControl = els.fObstructionControl.value;
-    const scrollState = els.fScrollState.value;
     const viewport =
-      els.fViewportMode.value === "known" ? { width: 390, height: 844 } : "unknown";
+      els.fViewportMode.value === "known" && caseDef
+        ? { ...caseDef.defaultViewport }
+        : "unknown";
+
+    const targetLabelMap = {
+      toolbar_hints: "Toolbar hints",
+      book_button: "Book",
+      unknown: "unknown",
+    };
+    const obstructionLabelMap = {
+      hex_picker: "Hex picker",
+      sticky_footer: "Sticky Footer",
+      unknown: "unknown",
+    };
 
     return {
-      checkType,
+      caseId: state.activeCaseId,
+      checkType: els.fCheckType.value,
       targetControl,
-      targetLabel: targetControl === "book_button" ? "Book" : "unknown",
+      targetLabel: targetLabelMap[targetControl] || "unknown",
       obstructionControl,
-      obstructionLabel: obstructionControl === "sticky_footer" ? "Sticky Footer" : "unknown",
+      obstructionLabel: obstructionLabelMap[obstructionControl] || "unknown",
+      fixPolicy: els.fFixPolicy.value,
       evidenceMomentSec: state.proposal ? state.proposal.evidenceMomentSec : null,
       viewport,
-      scrollState,
+      scrollState: els.fScrollState.value,
       confidence: state.proposal ? state.proposal.confidence : "unknown",
       rationale: state.proposal ? state.proposal.rationale : "User-confirmed check.",
       unknownReason: state.proposal ? state.proposal.unknownReason : null,
@@ -205,18 +334,20 @@
   }
 
   els.btnProposeGemini.addEventListener("click", async () => {
-    showError(els.proposeError, "");
+    showNotice(els.proposeError, "");
     els.btnProposeGemini.disabled = true;
-    els.btnProposeGemini.textContent = "Calling Gemini…";
+    const labelSpan = els.btnProposeGemini.querySelector("span");
+    if (labelSpan) labelSpan.textContent = "Analyzing with Gemini…";
 
     try {
       const payload = {
+        caseId: state.activeCaseId,
         mediaSource: state.mediaMode,
         bugNote: els.bugNote.value.trim(),
       };
       if (state.mediaMode === "upload") {
         if (!state.uploadBase64 || !state.uploadMimeType) {
-          showError(els.proposeError, "Select a local video or screenshot file first.");
+          showNotice(els.proposeError, "Choose a local screenshot or video file first.");
           return;
         }
         payload.mediaBase64 = state.uploadBase64;
@@ -230,22 +361,24 @@
       });
       const data = await res.json();
       if (!res.ok || !data.ok || !data.proposal) {
-        showError(els.proposeError, data.error || "Gemini proposal failed.");
+        showNotice(els.proposeError, data.error || "Gemini proposal failed.");
         return;
       }
       renderProposal(data.proposal, { source: "gemini_live", model: data.model });
-      await refreshStatus();
     } catch {
-      showError(els.proposeError, "Network error calling /api/propose.");
+      showNotice(els.proposeError, "Network error calling /api/propose.");
     } finally {
       els.btnProposeGemini.disabled = false;
-      els.btnProposeGemini.textContent = "Propose Check with Gemini";
+      const labelSpan = els.btnProposeGemini.querySelector("span");
+      if (labelSpan) labelSpan.textContent = "Propose check with Gemini";
     }
   });
 
   async function loadSample(mode) {
-    showError(els.proposeError, "");
-    const res = await fetch(`/api/sample-proposal?mode=${encodeURIComponent(mode)}`);
+    showNotice(els.proposeError, "");
+    const res = await fetch(
+      `/api/sample-proposal?caseId=${encodeURIComponent(state.activeCaseId)}&mode=${encodeURIComponent(mode)}`
+    );
     const data = await res.json();
     renderProposal(data.proposal, {
       source: "sample_demo",
@@ -256,28 +389,32 @@
   els.btnLoadSample.addEventListener("click", () => loadSample("demo"));
   els.btnLoadUnknown.addEventListener("click", () => loadSample("unknown"));
 
-  function createMetric(label, value) {
-    const box = document.createElement("div");
-    box.className = "metric-box";
+  function makeMetric(kText, vText) {
+    const cell = document.createElement("div");
+    cell.className = "metric-cell";
     const k = document.createElement("div");
     k.className = "metric-k";
-    k.textContent = label;
+    k.textContent = kText;
     const v = document.createElement("div");
     v.className = "metric-v";
-    v.textContent = value;
-    box.appendChild(k);
-    box.appendChild(v);
-    return box;
+    v.textContent = vText;
+    cell.appendChild(k);
+    cell.appendChild(v);
+    return cell;
   }
 
-  function renderVerdicts(results) {
-    els.verdictsEmpty.classList.add("hidden");
-    els.verdictsGrid.classList.remove("hidden");
+  function formatRect(rect) {
+    if (!rect) return "—";
+    return `[${rect.x}, ${rect.y}, ${rect.width}, ${rect.height}]`;
+  }
+
+  function renderVerdicts(results, caseMeta) {
+    els.verdictsSection.classList.remove("hidden");
     els.verdictsGrid.innerHTML = "";
 
     for (const r of results) {
       const card = document.createElement("article");
-      card.className = `verdict-card verdict-${r.verdict}`;
+      card.className = "verdict-card";
 
       const top = document.createElement("div");
       top.className = "verdict-top";
@@ -286,17 +423,22 @@
       title.className = "verdict-title";
       title.textContent =
         r.variant === "broken"
-          ? "Broken Checkout"
+          ? "Before (unpatched)"
           : r.variant === "fixed"
-            ? "Fixed Checkout"
-            : "Missing Checkout State";
+            ? "After (patched)"
+            : "Missing state";
 
-      const badge = document.createElement("span");
-      badge.className = `verdict-badge badge-${r.verdict}`;
-      badge.textContent = r.verdict.replace(/_/g, " ");
+      const pill = document.createElement("span");
+      pill.className =
+        r.verdict === "pass"
+          ? "chip chip-green verdict-badge"
+          : r.verdict === "fail"
+            ? "chip chip-red verdict-badge"
+            : "chip chip-yellow verdict-badge";
+      pill.textContent = r.verdict.replace(/_/g, " ");
 
       top.appendChild(title);
-      top.appendChild(badge);
+      top.appendChild(pill);
       card.appendChild(top);
 
       const reason = document.createElement("p");
@@ -305,65 +447,129 @@
       card.appendChild(reason);
 
       const metrics = document.createElement("div");
-      metrics.className = "metrics-list";
+      metrics.className = "metrics-grid";
 
       metrics.appendChild(
-        createMetric(
-          "Hit-test Points",
+        makeMetric(
+          "Sample points (3×3)",
           r.totalSamplePoints > 0
-            ? `${r.clearPoints}/${r.totalSamplePoints} clear (${r.obstructedPoints} blocked)`
-            : "N/A (target missing)"
-        )
-      );
-      metrics.appendChild(createMetric("Center Point", r.centerHit));
-      metrics.appendChild(
-        createMetric(
-          "Viewport / ScrollY",
-          r.viewport ? `${r.viewport.width}×${r.viewport.height} @ ${r.actualScrollY ?? "—"}px` : "unknown"
+            ? `${r.clearPoints}/${r.totalSamplePoints} clear · ${r.obstructedPoints} blocked`
+            : "Target absent"
         )
       );
       metrics.appendChild(
-        createMetric(
-          r.obstruction ? "Obstruction" : "Descendants Hit",
+        makeMetric(
+          "Viewport / scrollY",
+          r.viewport ? `${r.viewport.width}×${r.viewport.height} @ ${r.actualScrollY ?? 0}px` : "unknown"
+        )
+      );
+      metrics.appendChild(
+        makeMetric(
+          "Target rect",
+          r.targetRect ? formatRect(r.targetRect) : "not rendered"
+        )
+      );
+      metrics.appendChild(
+        makeMetric(
+          r.obstruction ? "Obstruction" : "Center / descendants",
           r.obstruction
-            ? `${r.obstruction.testId || r.obstruction.tag} (${r.obstruction.overlapPercent}% overlap)`
+            ? `${r.obstruction.testId || r.obstruction.tag} (${r.obstruction.overlapPercent}% · z:${r.obstruction.zIndex})`
             : r.descendantHitsObserved.length
-              ? r.descendantHitsObserved.join(", ")
-              : "none"
+              ? `${r.centerHit} (${r.descendantHitsObserved.slice(0, 2).join(", ")})`
+              : r.centerHit
         )
       );
+
+      if (r.secondaryMeasurement) {
+        metrics.appendChild(
+          makeMetric(
+            r.secondaryMeasurement.label,
+            `center: ${r.secondaryMeasurement.centerHit}`
+          )
+        );
+      }
+
+      if (r.obstruction) {
+        metrics.appendChild(
+          makeMetric("Obstruction rect", formatRect(r.obstruction.rect))
+        );
+      }
 
       card.appendChild(metrics);
+
+      if (r.interactionProof) {
+        const strip = document.createElement("div");
+        strip.className = "interaction-strip";
+
+        const tTag = document.createElement("span");
+        tTag.className = r.interactionProof.targetToggleSucceeded ? "chip chip-green" : "chip chip-red";
+        tTag.textContent = `Toolbar hints toggled: ${r.interactionProof.targetStateBefore} → ${r.interactionProof.targetStateAfter}`;
+        strip.appendChild(tTag);
+
+        const cTag = document.createElement("span");
+        cTag.className = r.interactionProof.companionControlUsable ? "chip chip-blue" : "chip chip-red";
+        cTag.textContent = r.interactionProof.companionControlUsable
+          ? "Hex picker input usable"
+          : "Hex picker failed";
+        strip.appendChild(cTag);
+
+        card.appendChild(strip);
+      }
 
       if (r.screenshotDataUrl) {
         const img = document.createElement("img");
         img.src = r.screenshotDataUrl;
-        img.alt = `${r.variant} hit-test evidence`;
-        img.className = "verdict-shot";
+        img.alt = `${r.variant} Chromium hit-test evidence`;
+        img.className = `verdict-shot${caseMeta && caseMeta.isMobileViewport ? " mobile-shot" : ""}`;
         card.appendChild(img);
 
-        const legend = document.createElement("div");
-        legend.className = "shot-legend";
-        legend.textContent =
-          "Green dots: hit target or descendant · Red dots: obstructed · Dashed blue: target · Red box: obstruction";
-        card.appendChild(legend);
+        const cap = document.createElement("div");
+        cap.className = "shot-caption";
+        cap.textContent = "Green dots: clear hit · Red dots: intercepted · Dashed blue: target · Orange box: blocker";
+        card.appendChild(cap);
       }
 
       els.verdictsGrid.appendChild(card);
     }
+
+    if (caseMeta) {
+      els.patchPolicyTag.textContent = caseMeta.fixPolicy;
+      els.patchSummary.textContent = caseMeta.fixSummary;
+      els.patchDiff.textContent = caseMeta.fixCssDiff;
+    }
+  }
+
+  async function fetchPlaywrightExport(proposal) {
+    const res = await fetch("/api/export-playwright", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ proposal }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      els.exportFilename.textContent = "Export unavailable for unknown check";
+      els.exportCode.textContent = data.error || "Confirm a known check to export.";
+      state.lastExportCode = null;
+      return;
+    }
+    state.lastExportCode = data.code;
+    state.lastExportFilename = data.filename;
+    els.exportFilename.textContent = data.filename;
+    els.exportCode.textContent = data.code;
   }
 
   async function runVerification(variants) {
-    showError(els.verifyError, "");
+    showNotice(els.verifyError, "");
     if (!els.chkConfirm.checked) {
-      showError(els.verifyError, "Please check the confirmation box before running browser verification.");
+      showNotice(els.verifyError, "Confirm the typed check before running Chromium verification.");
       return;
     }
 
-    const proposal = readConfirmedProposalFromForm();
+    const proposal = readProposalFromForm();
     els.btnRunBoth.disabled = true;
     els.btnRunAllThree.disabled = true;
-    els.runStatus.textContent = `Running headless Chromium hit-tests (${variants.join(", ")})…`;
+    els.verdictsSection.classList.remove("hidden");
+    els.runStatus.textContent = `Running real Chromium hit-tests (${variants.join(", ")})…`;
 
     try {
       const res = await fetch("/api/verify", {
@@ -371,21 +577,27 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           confirmed: true,
+          caseId: state.activeCaseId,
           proposal,
           variants,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        showError(els.verifyError, data.error || "Browser verification failed.");
-        els.runStatus.textContent = "Error";
+        showNotice(els.verifyError, data.error || "Browser verification failed.");
+        els.runStatus.textContent = "Verification error";
         return;
       }
-      renderVerdicts(data.results);
-      els.runStatus.textContent = `Verified ${data.results.length} fixture(s) at ${new Date().toLocaleTimeString()}`;
+
+      renderVerdicts(data.results, data.caseMeta || getActiveCase());
+      els.runStatus.textContent = `Verified ${data.results.length} fixture state(s) independently in headless Chromium.`;
+
+      await fetchPlaywrightExport(proposal);
+      els.patchExportSection.classList.remove("hidden");
+      els.verdictsSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch {
-      showError(els.verifyError, "Network error calling /api/verify.");
-      els.runStatus.textContent = "Error";
+      showNotice(els.verifyError, "Network error calling /api/verify.");
+      els.runStatus.textContent = "Verification error";
     } finally {
       els.btnRunBoth.disabled = false;
       els.btnRunAllThree.disabled = false;
@@ -394,34 +606,19 @@
 
   els.btnRunBoth.addEventListener("click", () => runVerification(["broken", "fixed"]));
   els.btnRunAllThree.addEventListener("click", () => runVerification(["broken", "fixed", "missing"]));
-
   els.btnExportPw.addEventListener("click", async () => {
-    showError(els.verifyError, "");
-    const proposal = readConfirmedProposalFromForm();
-    const res = await fetch("/api/export-playwright", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ proposal }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      showError(els.verifyError, data.error || "Cannot export Playwright test for an unknown check.");
-      return;
-    }
-    state.lastExportCode = data.code;
-    state.lastExportFilename = data.filename;
-    els.exportFilename.textContent = data.filename;
-    els.exportCode.textContent = data.code;
-    els.exportPanel.classList.remove("hidden");
+    await fetchPlaywrightExport(readProposalFromForm());
+    els.patchExportSection.classList.remove("hidden");
+    els.patchExportSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 
   els.btnCopyPw.addEventListener("click", async () => {
     if (!state.lastExportCode) return;
     await navigator.clipboard.writeText(state.lastExportCode);
-    els.btnCopyPw.textContent = "Copied!";
+    els.btnCopyPw.textContent = "Copied";
     setTimeout(() => {
       els.btnCopyPw.textContent = "Copy";
-    }, 1500);
+    }, 1400);
   });
 
   els.btnDownloadPw.addEventListener("click", () => {
