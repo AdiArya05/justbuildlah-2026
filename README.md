@@ -6,6 +6,17 @@ Patch Check turns a UI bug recording into a proposed fix, verifies it in Chromiu
 
 [Run the live demo on Cloud Run](https://patch-check-ghpejlegrq-as.a.run.app/) · [Watch the 2:38 submission demo](https://drive.google.com/file/d/1YuPUOwzQzeK_xr2mkJ0QwLCtoCDlzFbZ/view) · [Original Excalidraw issue #10863](https://github.com/excalidraw/excalidraw/issues/10863)
 
+## Gavel review guide
+
+Follow the working flow from **0:38 to 1:25** in the submission video, or [run it in your browser](#reproduce-the-result). The bundled recording is ready to use on the public deployment.
+
+| Judging criterion | Video cue | Evidence to inspect |
+| --- | --- | --- |
+| Gemini and Google services | **0:50** for Neon, **1:57** for Cloud Run | [Gemini request and schema](src/gemini.ts) identify what to check from media and a note. Cloud Run hosts the app and browser runner. |
+| Technical merit | **1:03** | [Chromium verifier](src/verifier.ts) measures 0/9 → 9/9 at the same viewport and confirms that the toggle and color input both work. |
+| Execution | **0:38–1:25** | [Run the recorded workflow](#reproduce-the-result) from input to proposed fix, measured result, and test export. |
+| Wow factor | **1:20** | The bug report becomes a [downloadable Playwright regression test](#run-an-exported-spec). The same spec passes the patched fixture and catches the obstruction in the broken baseline. |
+
 ## Reproduce the result
 
 1. In **Excalidraw #10863**, switch to **Recording** and click **Propose a fix with Gemini**. Neon reads the clip and the bug note and returns the target control, obstruction, viewport, and proposed fix.
