@@ -20,6 +20,8 @@ export interface GeminiProposeResult {
   apiStatus: "ok" | "pending_credential" | "error";
   source: "gemini_live" | "none";
   model: string;
+  httpStatus?: number | null;
+  finishReason?: string | null;
   proposal: ProposedCheck | null;
   error: string | null;
   durationMs: number;
@@ -239,7 +241,10 @@ export async function proposeCheckWithGemini(
         ],
         generationConfig: {
           temperature: 0.1,
-          maxOutputTokens: 512,
+          maxOutputTokens: 2048,
+          thinkingConfig: {
+            thinkingLevel: "LOW",
+          },
           responseMimeType: "application/json",
           responseSchema: RESPONSE_SCHEMA,
         },
@@ -266,6 +271,8 @@ export async function proposeCheckWithGemini(
         apiStatus: "error",
         source: "none",
         model: status.model,
+        httpStatus: response.status,
+        finishReason: null,
         proposal: null,
         error: `Gemini API returned HTTP ${response.status} for model "${status.model}". Verify model availability and credential quota.`,
         durationMs,
@@ -274,17 +281,22 @@ export async function proposeCheckWithGemini(
 
     const body = (await response.json()) as {
       candidates?: Array<{
+        finishReason?: string;
         content?: {
-          parts?: Array<{ text?: string }>;
+          parts?: Array<{ text?: string; thought?: boolean }>;
         };
       }>;
     };
 
-    const rawText = body.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
+    const candidate = body.candidates?.[0];
+    const finishReason = candidate?.finishReason ?? null;
+
+    if (finishReason === "MAX_TOKENS") {
       console.warn(
         JSON.stringify({
-          event: "gemini_propose_empty_response",
+          event: "gemini_propose_incomplete",
+          httpStatus: response.status,
+          finishReason,
           model: status.model,
           durationMs,
         })
@@ -294,8 +306,42 @@ export async function proposeCheckWithGemini(
         apiStatus: "error",
         source: "none",
         model: status.model,
+        httpStatus: response.status,
+        finishReason,
         proposal: null,
-        error: "Gemini API returned an empty structured response.",
+        error: `Gemini API returned an incomplete response (finishReason=${finishReason}).`,
+        durationMs,
+      };
+    }
+
+    const nonThoughtTextParts = (candidate?.content?.parts ?? [])
+      .filter((p) => p.thought !== true && typeof p.text === "string" && p.text.trim().length > 0)
+      .map((p) => (p.text as string).trim());
+
+    const rawText =
+      nonThoughtTextParts.length > 0
+        ? nonThoughtTextParts[nonThoughtTextParts.length - 1]
+        : null;
+
+    if (!rawText) {
+      console.warn(
+        JSON.stringify({
+          event: "gemini_propose_empty_response",
+          httpStatus: response.status,
+          finishReason,
+          model: status.model,
+          durationMs,
+        })
+      );
+      return {
+        ok: false,
+        apiStatus: "error",
+        source: "none",
+        model: status.model,
+        httpStatus: response.status,
+        finishReason,
+        proposal: null,
+        error: "Gemini API returned no usable non-thought structured response.",
         durationMs,
       };
     }
@@ -304,15 +350,35 @@ export async function proposeCheckWithGemini(
     try {
       parsedJson = JSON.parse(rawText);
     } catch {
-      return {
-        ok: false,
-        apiStatus: "error",
-        source: "none",
-        model: status.model,
-        proposal: null,
-        error: "Gemini API response could not be parsed as valid JSON.",
-        durationMs,
-      };
+      if (nonThoughtTextParts.length > 1) {
+        try {
+          parsedJson = JSON.parse(nonThoughtTextParts.join(""));
+        } catch {
+          return {
+            ok: false,
+            apiStatus: "error",
+            source: "none",
+            model: status.model,
+            httpStatus: response.status,
+            finishReason,
+            proposal: null,
+            error: "Gemini API response could not be parsed as valid JSON.",
+            durationMs,
+          };
+        }
+      } else {
+        return {
+          ok: false,
+          apiStatus: "error",
+          source: "none",
+          model: status.model,
+          httpStatus: response.status,
+          finishReason,
+          proposal: null,
+          error: "Gemini API response could not be parsed as valid JSON.",
+          durationMs,
+        };
+      }
     }
 
     const proposal = normalizeGeminiPayload(parsedJson);
@@ -321,6 +387,8 @@ export async function proposeCheckWithGemini(
     console.info(
       JSON.stringify({
         event: "gemini_propose_ok",
+        httpStatus: response.status,
+        finishReason,
         model: status.model,
         mimeType: input.mimeType,
         mediaBytes: input.mediaBuffer.byteLength,
@@ -335,6 +403,8 @@ export async function proposeCheckWithGemini(
       apiStatus: "ok",
       source: "gemini_live",
       model: status.model,
+      httpStatus: response.status,
+      finishReason,
       proposal,
       error: null,
       durationMs,
